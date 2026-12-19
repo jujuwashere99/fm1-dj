@@ -19,6 +19,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -33,9 +34,13 @@ public final class WindowsApp {
     private final javax.swing.JPasswordField pairing = new javax.swing.JPasswordField();
     private final JTextField phoneFolder = new JTextField("PC Tracks");
     private final JTextArea status = new JTextArea(18, 68);
-    private final JButton chooseTracks = new JButton("Choose tracks and analyze");
-    private final JButton autoCues = new JButton("Auto cues for prepared folder");
+    private final JButton chooseTracks = new JButton("Analyse Waveform & BPM");
+    private final JButton autoCues = new JButton("Analyse & Apply Cue Points");
     private final JButton sendTracks = new JButton("Send prepared tracks");
+    private final JProgressBar progress = new JProgressBar(0, 100);
+    private final JLabel progressStatus = new JLabel("Ready");
+    private final JButton cancel = new JButton("Cancel");
+    private volatile boolean cancelRequested;
     private final List<Path> tracks = new ArrayList<>();
 
     private WindowsApp() {
@@ -77,11 +82,26 @@ public final class WindowsApp {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
         chooseTracks.addActionListener(event -> chooseTracks());
         actions.add(chooseTracks);
+        autoCues.setToolTipText("Creates separate cue-suggestion packages for review; existing packages are not changed.");
         autoCues.addActionListener(event -> autoCueFolder());
         actions.add(autoCues);
         sendTracks.addActionListener(event -> sendTracks());
         actions.add(sendTracks);
-        window.add(actions, BorderLayout.SOUTH);
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.add(actions, BorderLayout.NORTH);
+        JPanel progressPanel = new JPanel(new BorderLayout(8, 0));
+        progress.setStringPainted(true);
+        progressPanel.add(progressStatus, BorderLayout.WEST);
+        progressPanel.add(progress, BorderLayout.CENTER);
+        cancel.setEnabled(false);
+        cancel.addActionListener(event -> {
+            cancelRequested = true;
+            cancel.setEnabled(false);
+            progressStatus.setText("Cancel requested; finishing current item");
+        });
+        progressPanel.add(cancel, BorderLayout.EAST);
+        footer.add(progressPanel, BorderLayout.SOUTH);
+        window.add(footer, BorderLayout.SOUTH);
         window.pack();
         window.setLocationByPlatform(true);
     }
@@ -120,16 +140,19 @@ public final class WindowsApp {
             tracks.add(file.toPath());
         Path ffmpegPath = Path.of(ffmpeg.getText());
         Path destination = Path.of(output.getText());
-        chooseTracks.setEnabled(false);
-        autoCues.setEnabled(false);
-        sendTracks.setEnabled(false);
+        beginWork("Analysing Waveform/BPM", tracks.size());
         new SwingWorker<Void, String>() {
+            private int completed;
+            private int errors;
             @Override
             protected Void doInBackground() {
                 for (Path track : tracks) {
+                    if (cancelRequested) break;
+                    showProgress("Analysing Waveform/BPM", completed, tracks.size());
                     Path prepared = destination.resolve(track.getFileName().toString() + ".kldj");
                     if (Files.exists(prepared)) {
                         publish("Skipped existing: " + prepared.getFileName());
+                        showProgress("Analysing Waveform/BPM", ++completed, tracks.size());
                         continue;
                     }
                     publish("Analyzing: " + track.getFileName());
@@ -138,12 +161,15 @@ public final class WindowsApp {
                         publish(String.format(Locale.ROOT, "Prepared: %s (%.1f BPM)",
                                 track.getFileName(), bpm));
                     } catch (IOException | RuntimeException exception) {
+                        errors++;
                         publish("Failed: " + track.getFileName() + ": " + exception.getMessage());
                     } catch (InterruptedException exception) {
                         Thread.currentThread().interrupt();
+                        errors++;
                         publish("Analysis interrupted.");
                         break;
                     }
+                    showProgress("Analysing Waveform/BPM", ++completed, tracks.size());
                 }
                 return null;
             }
@@ -157,10 +183,7 @@ public final class WindowsApp {
 
             @Override
             protected void done() {
-                chooseTracks.setEnabled(true);
-                autoCues.setEnabled(true);
-                sendTracks.setEnabled(true);
-                status.append("Analysis finished.\n");
+                finishWork(this, completed, tracks.size(), errors);
             }
         }.execute();
     }
@@ -186,12 +209,14 @@ public final class WindowsApp {
             JOptionPane.showMessageDialog(window, "No prepared .kldj tracks were found in that folder.");
             return;
         }
-        chooseTracks.setEnabled(false);
-        autoCues.setEnabled(false);
-        sendTracks.setEnabled(false);
+        beginWork("Detecting Cues", bundles.size());
         new SwingWorker<Void, String>() {
+            private int completed;
+            private int errors;
             @Override protected Void doInBackground() {
                 for (Path track : bundles) {
+                    if (cancelRequested) break;
+                    showProgress("Detecting Cues", completed, bundles.size());
                     String name = track.getFileName().toString();
                     Path destination = track.resolveSibling(name.substring(0, name.length() - 5)
                             + ".autocues.kldj");
@@ -201,8 +226,10 @@ public final class WindowsApp {
                                 "Suggested cues for %s: intro %.1fs, break %.1fs, drop %.1fs",
                                 name, cues[0] / 1000.0, cues[1] / 1000.0, cues[2] / 1000.0));
                     } catch (IOException | RuntimeException exception) {
+                        errors++;
                         publish("No cue package for " + name + ": " + exception.getMessage());
                     }
+                    showProgress("Detecting Cues", ++completed, bundles.size());
                 }
                 return null;
             }
@@ -211,10 +238,8 @@ public final class WindowsApp {
                     status.append(message + "\n");
             }
             @Override protected void done() {
-                chooseTracks.setEnabled(true);
-                autoCues.setEnabled(true);
-                sendTracks.setEnabled(true);
-                status.append("Automatic cue detection finished. Review suggestions before use.\n");
+                finishWork(this, completed, bundles.size(), errors);
+                status.append("Review cue suggestions before use.\n");
             }
         }.execute();
     }
@@ -236,18 +261,22 @@ public final class WindowsApp {
         List<Path> selected = new ArrayList<>();
         for (File file : chooser.getSelectedFiles())
             selected.add(file.toPath());
-        chooseTracks.setEnabled(false);
-        autoCues.setEnabled(false);
-        sendTracks.setEnabled(false);
+        beginWork("Transferring", selected.size());
         new SwingWorker<Void, String>() {
+            private int completed;
+            private int errors;
             @Override protected Void doInBackground() {
                 for (Path track : selected) {
+                    if (cancelRequested) break;
+                    showProgress("Transferring", completed, selected.size());
                     publish("Sending: " + track.getFileName());
                     try {
                         publish("Received: " + DesktopSender.send(code, folder, track));
                     } catch (IOException | java.security.GeneralSecurityException | RuntimeException exception) {
+                        errors++;
                         publish("Not received: " + track.getFileName() + ": " + exception.getMessage());
                     }
+                    showProgress("Transferring", ++completed, selected.size());
                 }
                 return null;
             }
@@ -256,12 +285,51 @@ public final class WindowsApp {
                     status.append(message + "\n");
             }
             @Override protected void done() {
-                chooseTracks.setEnabled(true);
-                autoCues.setEnabled(true);
-                sendTracks.setEnabled(true);
-                status.append("Transfer finished.\n");
+                finishWork(this, completed, selected.size(), errors);
             }
         }.execute();
+    }
+
+    private void beginWork(String stage, int total) {
+        cancelRequested = false;
+        chooseTracks.setEnabled(false);
+        autoCues.setEnabled(false);
+        sendTracks.setEnabled(false);
+        cancel.setEnabled(true);
+        progress.setValue(0);
+        progressStatus.setText(stage + "  0 of " + total);
+    }
+
+    private void showProgress(String stage, int completed, int total) {
+        SwingUtilities.invokeLater(() -> {
+            progress.setValue(total == 0 ? 0 : completed * 100 / total);
+            if (!cancelRequested)
+                progressStatus.setText(stage + "  " + completed + " of " + total);
+        });
+    }
+
+    private void finishWork(SwingWorker<?, ?> worker, int completed, int total, int errors) {
+        try {
+            worker.get();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            errors++;
+            status.append("Could not retrieve the operation result: interrupted.\n");
+        } catch (java.util.concurrent.ExecutionException exception) {
+            errors++;
+            status.append("Operation failed: " + exception.getCause() + "\n");
+        }
+        chooseTracks.setEnabled(true);
+        autoCues.setEnabled(true);
+        sendTracks.setEnabled(true);
+        cancel.setEnabled(false);
+        progress.setValue(total == 0 ? 0 : completed * 100 / total);
+        String result = cancelRequested ? "Cancelled"
+                : errors == 0 ? "Done" : "Completed with errors";
+        String summary = result + ": " + completed + " of " + total
+                + ", " + errors + " errors.";
+        progressStatus.setText(summary);
+        status.append(summary + "\n");
     }
 
     public static void main(String[] args) {

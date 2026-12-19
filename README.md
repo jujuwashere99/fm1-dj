@@ -1,5 +1,9 @@
 # FM1 DJ
 
+![Concept illustration of Windows preparation, Android DJ, and an FM-1 MIDI controller](fm1-dj-media/concept.png)
+
+*Concept illustration, not screenshots or a depiction of the actual controls.*
+
 FM1 DJ is an experimental DJ controller firmware and companion software project by
 Nathaniel Caballero. It combines an M-VAVE FM-1 controller, an Android DJ app,
 and a Windows track-preparation companion.

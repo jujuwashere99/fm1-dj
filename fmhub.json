@@ -1,0 +1,8 @@
+{
+  "displayname": "FM1 DJ",
+  "author": "Nathaniel Caballero",
+  "what": "Experimental FM-1 MIDI controller firmware for an Android DJ app, with a Windows track preparation companion. Hardware installation and recovery have not yet been verified.",
+  "kinds": ["other"],
+  "image": "fm1-dj-media/hub-card.jpg",
+  "color": "#54B7C7"
+}
