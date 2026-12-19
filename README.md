@@ -39,7 +39,17 @@ phones, adapters and audio routes may behave differently. FM-1 firmware
 installation and recovery need further real-device verification. Windows
 pairing, transfer and browser improvements are unfinished.
 
-## Install the tested Android build
+## Download the delivery package
+
+[Download FM1 DJ for Android, FM-1 and Windows](downloads/FM1-DJ-experimental-delivery.zip?raw=1)
+
+The ZIP contains the tested Android debug APK, the existing experimental FM-1
+`.fwsc` firmware build, the Windows preparation app and illustrated guides.
+Java 17+ and FFmpeg must be installed separately for Windows. Firmware
+installation and recovery are not verified; read the included guide and make a
+recovery plan before flashing.
+
+## Install the tested Android build separately
 
 [Download the tested Android APK](downloads/fm1-dj-android-debug.apk?raw=1)
 
