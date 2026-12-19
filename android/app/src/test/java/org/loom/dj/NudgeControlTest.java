@@ -1,56 +1,74 @@
 package org.loom.dj;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.nio.ByteBuffer;
 import org.junit.Test;
 
 public class NudgeControlTest {
     @Test
-    public void pulseLastsThirtyMillisecondsAndReturnsToNeutral() {
+    public void bendPersistsWhileHeldAndProducesUsefulPhaseShift() {
         NudgeControl nudge = new NudgeControl();
         nudge.start(1, 44100);
-        for (int i = 0; i < 1323; i++)
-            assertEquals(1.005, nudge.nextMultiplier(), 0.0000001);
-        assertEquals(1.0, nudge.nextMultiplier(), 0);
+        double extraFrames = 0;
+        for (int i = 0; i < 44100 * 2; i++)
+            extraFrames += nudge.nextMultiplier() - 1;
+        assertTrue(nudge.active());
+        assertEquals(1.04, nudge.nextMultiplier(), 0.0000001);
+        assertEquals(80, extraFrames * 1000 / 44100, 1);
     }
 
     @Test
-    public void releaseStopsPulseAndRetriggerDoesNotAccumulate() {
+    public void releaseReturnsSmoothlyToNeutralAndReverseWorks() {
         NudgeControl nudge = new NudgeControl();
         nudge.start(1, 48000);
-        assertEquals(1.005, nudge.nextMultiplier(), 0.0000001);
+        for (int i = 0; i < 720; i++)
+            nudge.nextMultiplier();
+        assertEquals(1.04, nudge.nextMultiplier(), 0.0000001);
         nudge.cancel();
+        assertTrue(nudge.active());
+        double first = nudge.nextMultiplier();
+        assertTrue(first < 1.04 && first > 1.0);
+        for (int i = 0; i < 720; i++)
+            nudge.nextMultiplier();
+        assertFalse(nudge.active());
         assertEquals(1.0, nudge.nextMultiplier(), 0);
         nudge.start(-1, 48000);
-        for (int i = 0; i < 1440; i++)
-            assertEquals(0.995, nudge.nextMultiplier(), 0.0000001);
-        assertEquals(1.0, nudge.nextMultiplier(), 0);
+        for (int i = 0; i < 720; i++)
+            nudge.nextMultiplier();
+        assertEquals(0.96, nudge.nextMultiplier(), 0.0000001);
     }
 
     @Test
-    public void retriggerReplacesRatherThanStacksPulse() {
+    public void reversalRampsWithoutStackingOrJumping() {
         NudgeControl nudge = new NudgeControl();
         nudge.start(1, 44100);
-        nudge.nextMultiplier();
+        for (int i = 0; i < 661; i++)
+            nudge.nextMultiplier();
         nudge.start(-1, 44100);
-        assertEquals(0.995, nudge.nextMultiplier(), 0.0000001);
+        double next = nudge.nextMultiplier();
+        assertTrue(next < 1.04 && next > 1.039);
+        for (int i = 0; i < 1322; i++)
+            nudge.nextMultiplier();
+        assertEquals(0.96, nudge.nextMultiplier(), 0.0000001);
     }
 
     @Test
-    public void audioEngineAppliesPulseToBaseRateWithoutSeeking() {
+    public void audioEngineAppliesHeldBendToBaseRateAndRestoresIt() {
         int sampleRate = 44100;
         EnginePlayer player = new EnginePlayer(null,
                 ByteBuffer.allocate(sampleRate * 4 * 5), sampleRate, 2, null);
         player.setSpeed(0.9f);
         player.start();
-        float[] mix = new float[1323 * 2];
-        for (int i = 0; i < 100; i++) {
-            player.startNudge(1);
-            player.mixInto(mix, 1323, sampleRate);
-        }
-        assertEquals(2713, player.getCurrentPosition(), 1);
-        player.mixInto(mix, 1323, sampleRate);
-        assertEquals(2740, player.getCurrentPosition(), 1);
+        float[] mix = new float[sampleRate * 2];
+        player.startNudge(1);
+        player.mixInto(mix, sampleRate, sampleRate);
+        player.mixInto(mix, sampleRate, sampleRate);
+        assertEquals(1872, player.getCurrentPosition(), 1);
+        player.cancelNudge();
+        player.mixInto(mix, sampleRate, sampleRate);
+        assertEquals(2772, player.getCurrentPosition(), 1);
     }
 }

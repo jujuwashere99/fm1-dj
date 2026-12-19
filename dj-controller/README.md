@@ -23,7 +23,7 @@ OCT+ opens Playlist 2; press the same button again while its menu is open to loa
 The first/last white keys toggle Deck A/B play/pause; the three inner white keys on each end toggle that deck's
 low/mid/high EQ kills. Black keys 1/3 gently nudge Deck A playback speed backward/forward, 8/17 toggle Deck A/B
 headphone cue, and 22/25 gently nudge Deck B speed backward/forward. Nudges do not stop, scratch, or seek the track;
-while playing, each press bends speed by ±0.5% for up to 30 ms, returning to the set tempo on release or pulse expiry. While paused, nudges move the playhead
+while playing, holding a key bends speed by ±4%, returning smoothly to the set tempo on release. Key lock is bypassed during the bend and restored afterward. While paused, nudges move the playhead
 without starting playback. K1/K2 adjust Deck A/B tempo; the bottom
 row shows analyzed BPM for both tracks, while K3/K4 control Deck A/B faders at three times the previous per-turn sensitivity. The FM-1 displays both scrolling
 waveforms (red Deck A, blue Deck B), stationary center playheads, cue markers when the playlist is closed, and green/orange/red level meters along the outside edges for Deck A and Deck B. A playing transport key is dimly lit and turns off when paused; headphone-cue keys are bright while enabled. EQ keys are bright when their band is active and turn off when killed; nudge controls remain dim, and stored cue pads light.

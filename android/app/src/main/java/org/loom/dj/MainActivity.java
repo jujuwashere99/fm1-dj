@@ -4977,15 +4977,19 @@ public final class MainActivity extends Activity {
             if (isDown == wasDown)
                 return;
             boolean held = deck.jogBackwardHeld || deck.jogForwardHeld;
-            if (deck.nudgeSeeking && held) {
-                deck.nudgeDirection = deck.jogBackwardHeld == deck.jogForwardHeld
-                        ? 0 : deck.jogBackwardHeld ? -1 : 1;
-            } else if (!isDown) {
-                finishNudge(deck);
-            } else if (deck.jogBackwardHeld && deck.jogForwardHeld) {
-                finishNudge(deck);
-            } else {
-                deck.nudgeDirection = direction;
+            int nextDirection = deck.jogBackwardHeld == deck.jogForwardHeld
+                    ? 0 : deck.jogBackwardHeld ? -1 : 1;
+            if (deck.nudgeSeeking) {
+                if (held)
+                    deck.nudgeDirection = nextDirection;
+                else
+                    finishNudge(deck);
+            } else if (nextDirection != deck.nudgeDirection) {
+                if (nextDirection == 0) {
+                    finishNudge(deck);
+                    return;
+                }
+                deck.nudgeDirection = nextDirection;
                 startNudge(deck);
             }
     }
