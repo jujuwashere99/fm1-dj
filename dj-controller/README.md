@@ -40,8 +40,11 @@ display data only; audio still uses the selected wired output. The app also offe
 DJ-splitter mode (mono master left, cue right); its normal separate-output routing remains available.
 
 With the updated Android companion and FM-1 connected by USB MIDI, choose **MIDI CONNECTION → Switch connected
-FM-1 from USB to Bluetooth**. Keep USB connected until the app confirms the bidirectional link. The FM-1 requires
-independent power after unplugging; its USB audio output disconnects with the cable. Bluetooth carries MIDI only.
+FM-1 from USB to Bluetooth**. Keep USB connected until the app reports a bidirectional handshake, and test the
+controls after unplugging; a successful handshake does not guarantee a persistent link. The Moto G54 handoff remains
+unverified. Ensure the FM-1 battery is sufficiently charged; its USB audio output disconnects with the cable.
+Bluetooth carries MIDI only. The updated firmware source shows USB, BLE, U+B, or OFF on its main screen; this
+indicator is not present in the existing distributed firmware build.
 
 Build from the repository root with the open toolchain and pinned AC79 SDK:
 

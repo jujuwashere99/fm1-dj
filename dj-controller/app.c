@@ -118,6 +118,11 @@ static void midi_pulse(uint8_t note)
     midi_send(0x08u, 0x80u, note, 0u);
 }
 
+static uint8_t transport_status(void)
+{
+    return (uint8_t)((plat_usb_alive() ? 1u : 0u) | (plat_ble_connected() ? 2u : 0u));
+}
+
 static void set_filter(uint8_t value)
 {
     midi_send(0x0Bu, 0xB0u, 74u, value);
@@ -543,10 +548,11 @@ static void draw(void)
     }
     cv_begin(240, 24, C_BLACK);
     cv_text(5, 4, &FONT_B, "FM-1 DJ", C_WHITE);
-    cv_text(145, 6, &FONT_XS,
-            playlist_deck ? (plat_usb_alive() ? "P2 USB" : "P2 OFF")
-                          : (plat_usb_alive() ? "P1 USB" : "P1 OFF"),
-            plat_usb_alive() ? C_HI : C_GRAY);
+    uint8_t transport = transport_status();
+    const char *transport_label = playlist_deck
+            ? (transport == 3u ? "P2 U+B" : transport == 2u ? "P2 BLE" : transport == 1u ? "P2 USB" : "P2 OFF")
+            : (transport == 3u ? "P1 U+B" : transport == 2u ? "P1 BLE" : transport == 1u ? "P1 USB" : "P1 OFF");
+    cv_text(145, 6, &FONT_XS, transport_label, transport ? C_HI : C_GRAY);
     if (fx_knob[0])
         cv_text(119, 5, &FONT_B, "~", C_HI);
     cv_blit(0, 0);
@@ -872,14 +878,12 @@ void app_ui_init(void)
 void app_frame(void)
 {
     input();
-    if (bluetooth_menu) {
-        int state = plat_ble_state();
-        int link = plat_ble_connected() ? 2 : plat_ble_linked() ? 1 : 0;
-        if (state != bluetooth_last_state || link != bluetooth_last_link) {
-            bluetooth_last_state = state;
-            bluetooth_last_link = link;
-            redraw = 1;
-        }
+    int state = plat_ble_state();
+    int link = plat_ble_connected() ? 2 : plat_ble_linked() ? 1 : 0;
+    if (state != bluetooth_last_state || link != bluetooth_last_link) {
+        bluetooth_last_state = state;
+        bluetooth_last_link = link;
+        redraw = 1;
     }
     uint8_t alive = (uint8_t)plat_usb_alive();
     if (alive != usb_was_alive) {
@@ -1113,6 +1117,8 @@ int app_expect(const char *what, int *got)
         *got = bluetooth_menu;
     else if (!strcmp(what, "bluetooth_state"))
         *got = plat_ble_state();
+    else if (!strcmp(what, "transport_status"))
+        *got = transport_status();
     else if (!strcmp(what, "perf_mode"))
         *got = perf_mode;
     else if (!strcmp(what, "perf_latched"))

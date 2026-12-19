@@ -197,6 +197,18 @@ tap REC
 wait 1100
 expect bluetooth_state 2
 ble connect
+wait 50
+expect transport_status 3
+usb unplug
+wait 50
+expect transport_status 2
+ble disconnect
+wait 50
+expect transport_status 0
+usb plug
+ble connect
+wait 50
+expect transport_status 3
 tap GLO
 expect bluetooth_menu 0
 expect perf_mode 0
@@ -208,6 +220,15 @@ expect_out USB 90 24 7F
 expect_out USB 80 24 00
 expect_out BLE 90 24 7F
 expect_out BLE 80 24 00
+out
+usb unplug
+wait 50
+expect transport_status 2
+tap FX
+expect_out BLE 90 24 7F
+expect_out BLE 80 24 00
+usb plug
+wait 50
 
 # USB handoff starts an off radio and reports this controller's identity and nonce.
 press GLO

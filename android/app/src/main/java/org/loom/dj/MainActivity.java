@@ -4565,7 +4565,7 @@ public final class MainActivity extends Activity {
         midiChoice = "bluetooth";
         selectedBluetoothDevice = bluetooth;
         activateMidiPorts();
-        midiStatus.setText("Bluetooth MIDI verified. FM-1 needs independent power; unplugging USB also disconnects FM-1 USB audio.");
+        midiStatus.setText("Bluetooth MIDI handshake verified. After unplugging, check that controls still work; FM-1 USB audio will disconnect.");
     }
 
     private void cancelBluetoothHandoff(String status) {
@@ -4813,10 +4813,11 @@ public final class MainActivity extends Activity {
 
     private void activateMidiPorts() {
         if (midiOutput != null) {
+            MidiControlParser controlParser = new MidiControlParser();
             midiReceiver = new MidiReceiver() {
                 @Override
                 public void onSend(byte[] data, int offset, int count, long timestamp) {
-                    parseMidi(data, offset, count);
+                    parseMidi(data, offset, count, controlParser);
                 }
             };
             midiOutput.connect(midiReceiver);
@@ -4832,63 +4833,42 @@ public final class MainActivity extends Activity {
         sendPlaylistState();
     }
 
-    private void parseMidi(byte[] data, int offset, int count) {
+    private void parseMidi(byte[] data, int offset, int count, MidiControlParser controlParser) {
         BluetoothHandoffProtocol.ReplyParser parser = handoffReplyParser;
         if (parser != null) {
             BluetoothHandoffProtocol.Reply reply = parser.accept(data, offset, count);
             if (reply != null)
                 mainHandler.post(() -> handleHandoffReply(parser, reply));
         }
-        int end = offset + count;
-        for (int i = offset; i < end;) {
-            int status = data[i] & 0xFF;
-            // The controller emits MIDI Stop when its brake effect ends, not as a deck command.
-            if (status >= 0xF8) {
-                i++;
-                continue;
-            }
-            if ((status & 0xF0) == 0x80 || (status & 0xF0) == 0x90 || (status & 0xF0) == 0xB0) {
-                if (i + 2 >= end)
-                    return;
-                int first = data[i + 1] & 0x7F;
-                int second = data[i + 2] & 0x7F;
-                int type = status & 0xF0;
-                int tempoDeck = MidiDeckControl.deckForTempoStepCc(first);
-                if (type == 0xB0 && tempoDeck >= 0) {
-                    if (second == 1)
-                        queueMidiTempoStep(tempoDeck, 1);
-                    else if (second == 127)
-                        queueMidiTempoStep(tempoDeck, -1);
-                } else if (type == 0xB0 && first == MIDI_CC_FM1_HEADPHONE_STATE) {
-                    int state = second;
-                    mainHandler.post(() -> updateFm1HeadphoneState(state));
-                } else if (type == 0xB0 && first == MIDI_CC_FX_GATE) {
-                    queueMidiControlChange(first, second);
-                } else if (type == 0xB0 && first == MIDI_CC_FX_FILTER) {
-                    queueMidiControlChange(first, second);
-                } else if (type == 0xB0 && first == MIDI_CC_FX_RESONANCE) {
-                    queueMidiControlChange(first, second);
-                } else if (type == 0xB0 && first == MIDI_CC_FX_BRAKE) {
-                    queueMidiControlChange(first, second);
-                } else if (type == 0xB0 && first == MIDI_CC_REC) {
-                    recHeld = second >= 64;
-                } else if (type == 0xB0 && MidiDeckControl.controlForCc(first) >= 0) {
-                    queueMidiControlChange(first, second);
-                } else if (type == 0xB0 && first == MIDI_CC_PLAYLIST) {
-                    int direction = second >= 64 ? 1 : -1;
-                    queuePlaylistScroll(direction);
-                } else if (type == 0x90 || type == 0x80) {
-                    boolean on = type == 0x90 && second > 0;
-                    if (first == MIDI_NOTE_JOG_A_BACK || first == MIDI_NOTE_JOG_A_FORWARD
-                            || first == MIDI_NOTE_JOG_B_BACK || first == MIDI_NOTE_JOG_B_FORWARD)
-                        handleJogNote(first, on);
-                    else
-                        handleControllerNote(first, on);
-                }
-                i += 3;
-            } else {
-                i++;
-            }
+        controlParser.accept(data, offset, count, this::handleMidiControl);
+    }
+
+    private void handleMidiControl(int status, int first, int second) {
+        int type = status & 0xF0;
+        int tempoDeck = MidiDeckControl.deckForTempoStepCc(first);
+        if (type == 0xB0 && tempoDeck >= 0) {
+            if (second == 1)
+                queueMidiTempoStep(tempoDeck, 1);
+            else if (second == 127)
+                queueMidiTempoStep(tempoDeck, -1);
+        } else if (type == 0xB0 && first == MIDI_CC_FM1_HEADPHONE_STATE) {
+            mainHandler.post(() -> updateFm1HeadphoneState(second));
+        } else if (type == 0xB0 && (first == MIDI_CC_FX_GATE || first == MIDI_CC_FX_FILTER
+                || first == MIDI_CC_FX_RESONANCE || first == MIDI_CC_FX_BRAKE)) {
+            queueMidiControlChange(first, second);
+        } else if (type == 0xB0 && first == MIDI_CC_REC) {
+            recHeld = second >= 64;
+        } else if (type == 0xB0 && MidiDeckControl.controlForCc(first) >= 0) {
+            queueMidiControlChange(first, second);
+        } else if (type == 0xB0 && first == MIDI_CC_PLAYLIST) {
+            queuePlaylistScroll(second >= 64 ? 1 : -1);
+        } else if (type == 0x90 || type == 0x80) {
+            boolean on = type == 0x90 && second > 0;
+            if (first == MIDI_NOTE_JOG_A_BACK || first == MIDI_NOTE_JOG_A_FORWARD
+                    || first == MIDI_NOTE_JOG_B_BACK || first == MIDI_NOTE_JOG_B_FORWARD)
+                handleJogNote(first, on);
+            else
+                handleControllerNote(first, on);
         }
     }
 

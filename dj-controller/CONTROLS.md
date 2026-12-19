@@ -51,7 +51,7 @@ Tap a stored pad to jump to its cue. Deck B's **PLAY** pad is cue 5, separate fr
 - **GLOBAL:** Hold for temporary performance mode; double-tap to latch it, then tap once to exit. The first eight pads become effects while this mode is active.
 - **GLOBAL + REC:** With other controls released, open Bluetooth MIDI settings. Release both, press REC to toggle Bluetooth, and press GLOBAL to return. Connect from the Android app's MIDI connection menu; audio remains wired.
 
-With the updated app and firmware, connect the FM-1 over USB MIDI and choose **MIDI CONNECTION → Switch connected FM-1 from USB to Bluetooth**. Keep USB connected until the app confirms the link. The FM-1 needs independent power if USB is unplugged, and its USB audio output will disconnect. Bluetooth carries controls and display data, not audio.
+Connect the FM-1 over USB MIDI and choose **MIDI CONNECTION → Switch connected FM-1 from USB to Bluetooth**. Keep USB connected until the app reports a handshake, then check the controls after unplugging; the Moto G54 handoff remains unverified. Ensure the FM-1 battery is sufficiently charged. Its USB audio output disconnects with the cable; Bluetooth carries controls and display data, not audio.
 
 Use the Android app's **Audio Routing Settings** to choose master and headphone-cue outputs. Split master/cue routing depends on the phone and connected audio devices.
 For a stereo-to-dual-mono DJ splitter plugged into the phone, pause both decks and turn cue off before enabling **PHONE DJ SPLITTER**. Left is mono master and right is mono cue; a normal Y splitter will not separate them. Scratch/backspin is unavailable in this mode. Switch it off to restore separate-output routing.

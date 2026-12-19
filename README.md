@@ -45,6 +45,16 @@ through an unintended device; keep levels low and do not rely on that test for
 cue isolation. The separate candidate below fixes that test's route check, but
 has not been verified on the Moto and does not claim to fix playback.
 
+**Bluetooth notice:** A Moto G54 has reported losing control after USB-to-Bluetooth
+handoff. A successful handshake before unplugging does not guarantee the link
+will persist. Bluetooth carries MIDI only: the FM-1's USB audio stops when the
+cable is unplugged. Ensure its battery is sufficiently charged.
+
+An [Android Bluetooth candidate](downloads/fm1-dj-bluetooth-candidate.apk?raw=1)
+handles fragmented MIDI messages and includes the audio-test route check. It
+has not been verified on the Moto, and may not fix the reported disconnect.
+The firmware display changes in source are not in the distributed `.fwsc`.
+
 ## Audio-test candidate
 
 [Download the Android audio-test candidate](downloads/fm1-dj-audio-test-candidate.apk?raw=1)
