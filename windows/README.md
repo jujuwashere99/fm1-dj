@@ -15,13 +15,15 @@ java -jar .\windows\build\klepto-dj-preparation.jar
 ```
 
 In the app, enter `ffmpeg` if it is on PATH, or use **Browse** to select
-`ffmpeg.exe`. Choose an existing prepared folder, then select audio tracks.
+`ffmpeg.exe`. Choose an existing prepared folder, then select audio tracks or
+folders. Subfolders are scanned recursively and their structure is preserved
+under the prepared folder.
 Each successful analysis produces a `.kldj` archive containing the original audio,
 waveform, BPM and fixed/dynamic beat grids. Existing archives are skipped.
 Tracks without a confident beat grid are reported and not packaged.
 
-**Analyse & Apply Cue Points** attempts to find an intro, first break and
-following drop in each prepared package. It creates a separate
+**Analyse & Apply Cue Points** scans the prepared folder and its subfolders and
+attempts to find an intro, first break and following drop in each package. It creates a separate
 `.autocues.kldj` package; the original is not changed. Send that package before
 importing the track to the phone: the current receiver skips a track whose name
 already exists. Detection is approximate and may skip tracks without a clear
@@ -29,8 +31,8 @@ energy change; review the suggested positions before use. Existing cue values
 on the phone are not overwritten.
 
 The bottom progress bar reports completed items and errors for analysis, cue
-detection and transfer. **Cancel** stops before the next item; it does not
-interrupt a track already being processed or transferred.
+detection and transfer. **Cancel** stops scanning or stops before the next
+track; it does not interrupt a track already being processed or transferred.
 
 ## Send to the phone (existing prototype)
 

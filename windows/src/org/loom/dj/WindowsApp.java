@@ -10,6 +10,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.FileVisitResult;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -41,7 +44,17 @@ public final class WindowsApp {
     private final JLabel progressStatus = new JLabel("Ready");
     private final JButton cancel = new JButton("Cancel");
     private volatile boolean cancelRequested;
-    private final List<Path> tracks = new ArrayList<>();
+    private static final java.util.Set<String> AUDIO_EXTENSIONS = java.util.Set.of(
+            "mp3", "wav", "flac", "m4a", "aac", "ogg", "opus", "aiff", "aif", "wma");
+
+    private static final class AnalysisItem {
+        final Path source;
+        final Path destination;
+        AnalysisItem(Path source, Path destination) {
+            this.source = source;
+            this.destination = destination;
+        }
+    }
 
     private WindowsApp() {
         window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -130,33 +143,86 @@ public final class WindowsApp {
             return;
         }
         JFileChooser chooser = new JFileChooser();
+        chooser.setFileSelectionMode(JFileChooser.FILES_AND_DIRECTORIES);
         chooser.setMultiSelectionEnabled(true);
         chooser.setFileFilter(new FileNameExtensionFilter("Audio files",
                 "mp3", "wav", "flac", "m4a", "aac", "ogg", "opus", "aiff", "aif", "wma"));
         if (chooser.showOpenDialog(window) != JFileChooser.APPROVE_OPTION)
             return;
-        tracks.clear();
+        List<Path> selection = new ArrayList<>();
         for (File file : chooser.getSelectedFiles())
-            tracks.add(file.toPath());
+            selection.add(file.toPath());
         Path ffmpegPath = Path.of(ffmpeg.getText());
         Path destination = Path.of(output.getText());
-        beginWork("Analysing Waveform/BPM", tracks.size());
+        beginWork("Scanning", 0);
         new SwingWorker<Void, String>() {
             private int completed;
             private int errors;
+            private int total;
             @Override
             protected Void doInBackground() {
-                for (Path track : tracks) {
+                List<AnalysisItem> tracks = new ArrayList<>();
+                for (Path selected : selection) {
                     if (cancelRequested) break;
-                    showProgress("Analysing Waveform/BPM", completed, tracks.size());
-                    Path prepared = destination.resolve(track.getFileName().toString() + ".kldj");
+                    if (Files.isDirectory(selected)) {
+                        Path rootName = selected.getFileName();
+                        String folder = rootName == null
+                                ? selected.toString().replace(":", "").replace("\\", "").replace("/", "")
+                                : rootName.toString();
+                        if (folder.isEmpty()) {
+                            errors++;
+                            publish("Cannot determine a folder name for " + selected);
+                            continue;
+                        }
+                        try {
+                            Files.walkFileTree(selected, new SimpleFileVisitor<Path>() {
+                                @Override public FileVisitResult preVisitDirectory(Path directory,
+                                        BasicFileAttributes attributes) {
+                                    return cancelRequested ? FileVisitResult.TERMINATE : FileVisitResult.CONTINUE;
+                                }
+                                @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+                                    if (cancelRequested) return FileVisitResult.TERMINATE;
+                                    if (attributes.isRegularFile() && isAudio(file))
+                                        tracks.add(new AnalysisItem(file, destination.resolve(folder)
+                                                .resolve(selected.relativize(file).toString() + ".kldj")));
+                                    return FileVisitResult.CONTINUE;
+                                }
+                                @Override public FileVisitResult visitFileFailed(Path file, IOException exception) {
+                                    errors++;
+                                    publish("Could not scan " + file + ": " + exception.getMessage());
+                                    return cancelRequested ? FileVisitResult.TERMINATE : FileVisitResult.CONTINUE;
+                                }
+                            });
+                        } catch (IOException | SecurityException exception) {
+                            errors++;
+                            publish("Could not scan " + selected + ": " + exception.getMessage());
+                        }
+                    } else if (Files.isRegularFile(selected) && isAudio(selected)) {
+                        tracks.add(new AnalysisItem(selected,
+                                destination.resolve(selected.getFileName().toString() + ".kldj")));
+                    } else {
+                        errors++;
+                        publish("Not a readable audio file or folder: " + selected);
+                    }
+                }
+                total = tracks.size();
+                if (total == 0 && !cancelRequested) {
+                    errors++;
+                    publish("No audio files were found.");
+                }
+                for (AnalysisItem item : tracks) {
+                    if (cancelRequested) break;
+                    Path track = item.source;
+                    Path prepared = item.destination;
+                    showProgress("Analysing Waveform/BPM", completed, total);
                     if (Files.exists(prepared)) {
-                        publish("Skipped existing: " + prepared.getFileName());
-                        showProgress("Analysing Waveform/BPM", ++completed, tracks.size());
+                        publish("Skipped existing: " + prepared);
+                        showProgress("Analysing Waveform/BPM", ++completed, total);
                         continue;
                     }
                     publish("Analyzing: " + track.getFileName());
                     try {
+                        Files.createDirectories(prepared.toAbsolutePath().getParent());
                         double bpm = DesktopAnalyzer.analyze(track, prepared, ffmpegPath);
                         publish(String.format(Locale.ROOT, "Prepared: %s (%.1f BPM)",
                                 track.getFileName(), bpm));
@@ -169,7 +235,7 @@ public final class WindowsApp {
                         publish("Analysis interrupted.");
                         break;
                     }
-                    showProgress("Analysing Waveform/BPM", ++completed, tracks.size());
+                    showProgress("Analysing Waveform/BPM", ++completed, total);
                 }
                 return null;
             }
@@ -183,9 +249,15 @@ public final class WindowsApp {
 
             @Override
             protected void done() {
-                finishWork(this, completed, tracks.size(), errors);
+                finishWork(this, completed, total, errors);
             }
         }.execute();
+    }
+
+    private static boolean isAudio(Path path) {
+        String name = path.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        return dot >= 0 && AUDIO_EXTENSIONS.contains(name.substring(dot + 1).toLowerCase(Locale.ROOT));
     }
 
     private void autoCueFolder() {
@@ -194,29 +266,46 @@ public final class WindowsApp {
             return;
         }
         Path folder = Path.of(output.getText());
-        List<Path> bundles;
-        try (java.util.stream.Stream<Path> files = Files.list(folder)) {
-            bundles = files.filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".kldj"))
-                    .filter(path -> !path.getFileName().toString().toLowerCase(Locale.ROOT)
-                            .endsWith(".autocues.kldj"))
-                    .sorted().collect(java.util.stream.Collectors.toList());
-        } catch (IOException exception) {
-            JOptionPane.showMessageDialog(window, "Could not read the prepared folder: " + exception.getMessage());
-            return;
-        }
-        if (bundles.isEmpty()) {
-            JOptionPane.showMessageDialog(window, "No prepared .kldj tracks were found in that folder.");
-            return;
-        }
-        beginWork("Detecting Cues", bundles.size());
+        beginWork("Scanning", 0);
         new SwingWorker<Void, String>() {
             private int completed;
             private int errors;
+            private int total;
             @Override protected Void doInBackground() {
+                List<Path> bundles = new ArrayList<>();
+                try {
+                    Files.walkFileTree(folder, new SimpleFileVisitor<Path>() {
+                        @Override public FileVisitResult preVisitDirectory(Path directory,
+                                BasicFileAttributes attributes) {
+                            return cancelRequested ? FileVisitResult.TERMINATE : FileVisitResult.CONTINUE;
+                        }
+                        @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+                            if (cancelRequested) return FileVisitResult.TERMINATE;
+                            String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
+                            if (attributes.isRegularFile() && name.endsWith(".kldj")
+                                    && !name.endsWith(".autocues.kldj"))
+                                bundles.add(file);
+                            return FileVisitResult.CONTINUE;
+                        }
+                        @Override public FileVisitResult visitFileFailed(Path file, IOException exception) {
+                            errors++;
+                            publish("Could not scan " + file + ": " + exception.getMessage());
+                            return cancelRequested ? FileVisitResult.TERMINATE : FileVisitResult.CONTINUE;
+                        }
+                    });
+                } catch (IOException | SecurityException exception) {
+                    errors++;
+                    publish("Could not scan " + folder + ": " + exception.getMessage());
+                }
+                bundles.sort(null);
+                total = bundles.size();
+                if (total == 0 && !cancelRequested) {
+                    errors++;
+                    publish("No prepared .kldj tracks were found.");
+                }
                 for (Path track : bundles) {
                     if (cancelRequested) break;
-                    showProgress("Detecting Cues", completed, bundles.size());
+                    showProgress("Detecting Cues", completed, total);
                     String name = track.getFileName().toString();
                     Path destination = track.resolveSibling(name.substring(0, name.length() - 5)
                             + ".autocues.kldj");
@@ -229,7 +318,7 @@ public final class WindowsApp {
                         errors++;
                         publish("No cue package for " + name + ": " + exception.getMessage());
                     }
-                    showProgress("Detecting Cues", ++completed, bundles.size());
+                    showProgress("Detecting Cues", ++completed, total);
                 }
                 return null;
             }
@@ -238,7 +327,7 @@ public final class WindowsApp {
                     status.append(message + "\n");
             }
             @Override protected void done() {
-                finishWork(this, completed, bundles.size(), errors);
+                finishWork(this, completed, total, errors);
                 status.append("Review cue suggestions before use.\n");
             }
         }.execute();
