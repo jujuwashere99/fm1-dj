@@ -182,8 +182,8 @@ public final class MainActivity extends Activity {
     private AudioManager audioManager;
     // Playback is pitch-coupled, so following warp markers would bend the pitch; keep a steady rate.
     private static final boolean WARP_PLAYBACK_RATE = false;
-    private final EngineOutput masterOutput = new EngineOutput("master");
-    private final EngineOutput cueOutput = new EngineOutput("cue");
+    private final EngineOutput masterOutput = new EngineOutput("master", this::onOutputFailure);
+    private final EngineOutput cueOutput = new EngineOutput("cue", this::onOutputFailure);
     private AudioDeviceInfo masterDevice;
     private AudioDeviceInfo cueDevice;
     private boolean splitRoutingEnabled = true;
@@ -698,6 +698,9 @@ public final class MainActivity extends Activity {
         audioSettings.addView(splitRoutingToggle, margin(0, 4, 0, 2));
         routeStatus = text("Choose a separate Android master and FM-1 headphone-cue output.", 13, 0xFFB7C7D6);
         audioSettings.addView(routeStatus);
+        Button retryAudioButton = button("RETRY AUDIO OUTPUTS");
+        retryAudioButton.setOnClickListener(view -> retryAudioOutputs());
+        audioSettings.addView(retryAudioButton, margin(0, 6, 0, 0));
         outputTestButton = button("TEST SELECTED OUTPUTS");
         outputTestButton.setOnClickListener(view -> testSelectedAudioOutputs());
         audioSettings.addView(outputTestButton, margin(0, 6, 0, 0));
@@ -2834,7 +2837,7 @@ public final class MainActivity extends Activity {
     private void togglePlayback(Deck deck) {
         if (audioModeFault || (phoneSplitterMode && masterDevice == null)) {
             setLibraryStatus(audioModeFault
-                    ? "Audio routing could not be stopped safely. Restart the app before playing."
+                    ? "Audio output failed. Use SETTINGS → RETRY AUDIO OUTPUTS before playing."
                     : "Reconnect the phone DJ splitter before playing.");
             return;
         }
@@ -3058,6 +3061,10 @@ public final class MainActivity extends Activity {
     }
 
     private boolean beginScratch(Deck deck) {
+        if (audioModeFault) {
+            setLibraryStatus("Audio output failed. Use SETTINGS → RETRY AUDIO OUTPUTS first.");
+            return false;
+        }
         if (phoneSplitterMode) {
             setLibraryStatus("Scratch and backspin are unavailable in phone splitter mode.");
             return false;
@@ -3336,6 +3343,10 @@ public final class MainActivity extends Activity {
     }
 
     private void toggleCue(Deck deck) {
+        if (audioModeFault) {
+            setLibraryStatus("Audio output failed. Use SETTINGS → RETRY AUDIO OUTPUTS first.");
+            return;
+        }
         if (outputTestInProgress) {
             setLibraryStatus("Wait for the audio output test to finish before enabling cue.");
             return;
@@ -3429,13 +3440,11 @@ public final class MainActivity extends Activity {
             if (deck.playing) {
                 if (deck.masterPlayer.isPlaying()) {
                     deck.position = deck.masterPlayer.getCurrentPosition();
-                    if (!deck.masterRouteReady
-                            && SystemClock.elapsedRealtime() - deck.lastMasterRouteAttempt
+                    if (SystemClock.elapsedRealtime() - deck.lastMasterRouteAttempt
                             >= ROUTE_RETRY_INTERVAL_MS)
                         verifyMasterRoute(deck);
                     if (deck.cueMonitor && deck.cueReady && deck.cuePlayer != null) {
-                        if (!deck.cueRouteReady
-                                && SystemClock.elapsedRealtime() - deck.lastCueRouteAttempt
+                        if (SystemClock.elapsedRealtime() - deck.lastCueRouteAttempt
                                         >= ROUTE_RETRY_INTERVAL_MS)
                             verifyCueRoute(deck);
                     }
@@ -3724,6 +3733,82 @@ public final class MainActivity extends Activity {
         setLibraryStatus(message);
     }
 
+    private void onOutputFailure(EngineOutput output, String message) {
+        mainHandler.post(() -> {
+            if (isDestroyed() || !output.hasFailed())
+                return;
+            audioModeFault = true;
+            for (Deck deck : decks) {
+                if (deck.jogging) {
+                    deck.jogWasPlaying = false;
+                    finishJog(deck);
+                }
+                deck.masterTransportRevision++;
+                deck.cueTransportRevision++;
+                deck.playRequested = false;
+                deck.playing = false;
+                deck.cueMonitor = false;
+                cancelNudge(deck);
+                synchronized (deck.playerLock) {
+                    if (deck.masterPlayer != null) {
+                        deck.position = deck.masterPlayer.getCurrentPosition();
+                        deck.masterPlayer.pause();
+                        deck.masterPlayer.setVolume(0f, 0f);
+                    }
+                    if (deck.cuePlayer != null) {
+                        deck.cuePlayer.pause();
+                        deck.cuePlayer.setVolume(0f, 0f);
+                    }
+                }
+                deck.masterRouteReady = false;
+                deck.cueRouteReady = false;
+                sendState(deck);
+                renderDeck(deck);
+            }
+            String status = "Audio stopped: " + message + ". Use SETTINGS → RETRY AUDIO OUTPUTS.";
+            setAudioModeMessage(status);
+        });
+    }
+
+    private void retryAudioOutputs() {
+        if (outputTestInProgress) {
+            setAudioModeMessage("Wait for the output test to finish.");
+            return;
+        }
+        for (Deck deck : decks) {
+            if (deck.playing || deck.playRequested || deck.jogging || deck.scratchPlayer != null) {
+                setAudioModeMessage("Pause both decks and stop scratching before retrying audio.");
+                return;
+            }
+        }
+        boolean masterStopped = masterOutput.closeForModeChange();
+        boolean cueStopped = cueOutput.closeForModeChange();
+        if (!masterStopped || !cueStopped) {
+            audioModeFault = true;
+            setAudioModeMessage("Audio mixer could not stop safely. Restart the app before playing.");
+            return;
+        }
+        if (masterDevice == null) {
+            audioModeFault = true;
+            setAudioModeMessage("Connect and select a master output before retrying audio.");
+            return;
+        }
+        audioModeFault = false;
+        boolean masterStarted = masterOutput.setDevice(masterDevice);
+        boolean cueStarted = phoneSplitterMode || cueOutput.setDevice(splitRoutingEnabled ? cueDevice : null);
+        if (!masterStarted || !cueStarted) {
+            audioModeFault = true;
+            setAudioModeMessage("Could not reopen the selected audio outputs. Check connections and retry.");
+            return;
+        }
+        for (Deck deck : decks) {
+            verifyMasterRoute(deck);
+            verifyCueRoute(deck);
+        }
+        updateRouteStatus();
+        setLibraryStatus("Audio outputs reopened. Check the routes, then press play.");
+    }
+
     private String deviceName(AudioDeviceInfo device) {
         if (device == null || device.getProductName() == null)
             return "Android output";
@@ -3966,7 +4051,7 @@ public final class MainActivity extends Activity {
             verifyMasterRoute(deck);
             applyCueRoute(deck);
         }
-        if (!outputTestInProgress) {
+        if (!outputTestInProgress && !audioModeFault) {
             masterOutput.setDevice(masterDevice);
             cueOutput.setDevice(splitRoutingEnabled ? cueDevice : null);
         }
@@ -3976,6 +4061,10 @@ public final class MainActivity extends Activity {
     private void testSelectedAudioOutputs() {
         if (outputTestInProgress)
             return;
+        if (audioModeFault) {
+            setOutputTestStatus("Retry audio outputs before testing routes.");
+            return;
+        }
         if (!splitRoutingEnabled || masterDevice == null || cueDevice == null) {
             setOutputTestStatus("Select separate master and headphone-cue outputs and enable split routing.");
             return;
@@ -4187,14 +4276,16 @@ public final class MainActivity extends Activity {
         if (device == null)
             return false;
         AudioDeviceInfo routed = player.getRoutedDevice();
-        if (routed != null)
-            return routed.getId() == device.getId();
-        return !phoneSplitterMode && player.outputDeviceId() == device.getId();
+        return routed != null && routed.getId() == device.getId();
     }
 
     private void updateRouteStatus() {
         if (routeStatus == null)
             return;
+        if (audioModeFault) {
+            routeStatus.setText("Audio output failed; retry audio outputs before playing.");
+            return;
+        }
         if (phoneSplitterMode) {
             AudioDeviceInfo routed = masterOutput.getRoutedDevice();
             routeStatus.setText(masterDevice == null ? "DJ splitter disconnected; output muted."

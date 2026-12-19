@@ -71,6 +71,8 @@ Playlist indices/counts and position/window values are 14-bit base-128 pairs (lo
 
 Both decks are decoded to PCM on load and mixed in-app (`EnginePlayer` / `EngineOutput`) into one persistent stream per output (master and headphone). Play, pause, song changes and cue toggles never stop or start an Android audio stream, so one deck can no longer interrupt the other. EQ, filter and level meters run inside the engine. Tempo changes resample, so pitch follows tempo (no key lock), and a track needs a short decode before it can play. Platter scratch still opens its own short-lived streams.
 
+If Android loses either output stream, both decks pause and cue is turned off. Check the connections and selected routes, then use **SETTINGS → RETRY AUDIO OUTPUTS** and press play again. The app will not start a replacement mixer while the previous mixer is still running, and it writes silence until Android confirms the selected output. Some phones or adapters may still be unable to maintain two simultaneous outputs.
+
 ## Bluetooth MIDI and phone DJ splitter
 
 Open **SETTINGS** at the top of the deck screen for MIDI connection and audio routing controls; use **BACK TO DECKS** to return without interrupting playback.
