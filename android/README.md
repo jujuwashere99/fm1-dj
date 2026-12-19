@@ -29,7 +29,7 @@ The phone owns track browsing, playback, and processing; the FM-1 is a two-deck 
 
 On the FM-1, with the selection menu closed, **OCT−** selects Playlist 1 and **OCT+** selects Playlist 2. Turn **SELECT** to open and scroll the selected playlist. While the menu is open, **OCT−** loads the highlighted track to Deck A and **OCT+** loads it to Deck B. The menu closes after five seconds without SELECT input. Analysis runs are serialized; **STOP** cancels a playlist's queued batch. Connect the FM-1 via USB OTG or Bluetooth MIDI. Audio-routing and output-test controls are in **SETTINGS**.
 
-The experimental Windows preparation companion and secure Wi-Fi receiver are described in [`windows/README.md`](../windows/README.md). Phone transfer and playback remain unverified on a physical device. Imported tracks are kept in app-private storage and are removed if the app is uninstalled; retain PC backups.
+The experimental Windows preparation companion and secure Wi-Fi receiver are described in [`windows/README.md`](../windows/README.md). The earlier transfer prototype was exercised on one phone; redesigned pairing and other devices remain unverified. Imported tracks are kept in app-private storage and are removed if the app is uninstalled; retain PC backups.
 
 Each deck has its own LOW/MID/HIGH EQ knobs and kill buttons. **SETTINGS → MIXER / HEADPHONE VOLUME** opens the headphone volume, channel faders and level meters. Tap a meter to enable Android's playback-visualization permission; capture is not recorded or stored. Set the Android output device's headphone level safely before monitoring. While playing, Android sends interpolated FM-1 position updates every 100 ms and refreshed waveform windows every 250 ms; outbound MIDI updates are coalesced off the UI thread.
 
@@ -84,6 +84,9 @@ The existing separate-output routing remains the default. To use the phone jack 
 ## Deck screen, mixer and key lock
 
 Each deck has a red (A) or blue (B) four-beat waveform and a parallel zoomed-out waveform; both move upwards during playback. The narrow rail beside each overview shows the whole track and colored cue markers; tap the rail to seek. EQ kills reach full kill in 500 ms. **MORE** exposes extra cues, tempo, gain and BPM correction. The mixer is in **SETTINGS**. KEY LOCK is experimental and off by default. Tempo range is ±16%.
+
+Each deck has on-screen backward and forward **NUDGE** buttons. These replace the
+touchable spinning record; the screen no longer provides platter scratching.
 
 ## Third-party code
 

@@ -1,8 +1,8 @@
 # Klepto DJ Windows preparation
 
-This is a work-in-progress companion. The Windows analysis and transfer client have
-been exercised locally, but the complete phone transfer and playback workflow has
-not yet been verified on a device.
+This is a work-in-progress companion. A previous transfer prototype was exercised
+on one Android phone. The requested PIN pairing, trusted-device management,
+resumable transfer and split-pane browser are not implemented yet.
 
 ## Requirements and launch
 
@@ -20,7 +20,15 @@ Each successful analysis produces a `.kldj` archive containing the original audi
 waveform, BPM and fixed/dynamic beat grids. Existing archives are skipped.
 Tracks without a confident beat grid are reported and not packaged.
 
-## Send to the phone
+**Auto cues for prepared folder** attempts to find an intro, first break and
+following drop in each prepared package. It creates a separate
+`.autocues.kldj` package; the original is not changed. Send that package before
+importing the track to the phone: the current receiver skips a track whose name
+already exists. Detection is approximate and may skip tracks without a clear
+energy change; review the suggested positions before use. Existing cue values
+on the phone are not overwritten.
+
+## Send to the phone (existing prototype)
 
 The phone must have the matching, updated Android app installed and be on the
 same Wi-Fi network. In the phone app, open **Settings → Receive Prepared Tracks**.
