@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="920" viewBox="0 0 1160 920" role="img" aria-labelledby="title desc">
+  <title id="title">FM-1 DJ control map</title>
+  <desc id="desc">Illustrated deck cue pads, controller key functions, knobs, and library navigation.</desc>
+  <defs>
+    <style>
+      .bg { fill: #101923; }
+      .panel { fill: #192633; stroke: #344858; stroke-width: 2; }
+      .card { fill: #202f3d; stroke: #3a5264; stroke-width: 1.5; }
+      .key { fill: #f0f3f5; stroke: #b7c2ca; stroke-width: 2; }
+      .keyText { fill: #192633; font: 700 16px Arial, sans-serif; text-anchor: middle; }
+      .label { fill: #f1f5f8; font: 700 20px Arial, sans-serif; }
+      .small { fill: #b7c6d1; font: 14px Arial, sans-serif; }
+      .tiny { fill: #9fb0bc; font: 12px Arial, sans-serif; }
+      .a { fill: #ff8177; }
+      .b { fill: #79a7ff; }
+      .accent { fill: #70dcc6; }
+      .led { fill: #70dcc6; stroke: #b8fff0; stroke-width: 1; }
+      .ledDim { fill: #315a59; stroke: #56817b; stroke-width: 1; }
+      .ledOff { fill: #17212a; stroke: #71818c; stroke-width: 1; }
+      .line { stroke: #526878; stroke-width: 2; }
+    </style>
+  </defs>
+  <rect class="bg" width="1160" height="920" rx="26"/>
+  <text x="42" y="52" class="label" font-size="29">FM-1 DJ | QUICK CONTROL MAP</text>
+  <text x="42" y="80" class="small">Read the key IDs as labels, not as a drawing of the keyboard's physical order.</text>
+
+  <rect class="panel" x="30" y="104" width="1100" height="198" rx="18"/>
+  <text x="54" y="138" class="label">HOT-CUE PADS</text>
+  <text x="870" y="138" class="small">Tap to jump | REC + tap to store</text>
+  <text x="56" y="181" class="label a">DECK A</text>
+  <text x="56" y="249" class="label b">DECK B</text>
+  <g>
+    <rect class="card" x="174" y="151" width="170" height="54" rx="10"/><text x="259" y="184" class="keyText">FX</text>
+    <rect class="card" x="354" y="151" width="170" height="54" rx="10"/><text x="439" y="184" class="keyText">SEL</text>
+    <rect class="card" x="534" y="151" width="170" height="54" rx="10"/><text x="619" y="184" class="keyText">ENV</text>
+    <rect class="card" x="714" y="151" width="170" height="54" rx="10"/><text x="799" y="184" class="keyText">LFO</text>
+    <rect class="card" x="894" y="151" width="194" height="54" rx="10"/><text x="991" y="184" class="keyText">EDIT</text>
+    <rect class="card" x="174" y="219" width="170" height="54" rx="10"/><text x="259" y="252" class="keyText">HOME</text>
+    <rect class="card" x="354" y="219" width="170" height="54" rx="10"/><text x="439" y="252" class="keyText">SAVE</text>
+    <rect class="card" x="534" y="219" width="170" height="54" rx="10"/><text x="619" y="252" class="keyText">ARP</text>
+    <rect class="card" x="714" y="219" width="170" height="54" rx="10"/><text x="799" y="252" class="keyText">SEQ</text>
+    <rect class="card" x="894" y="219" width="194" height="54" rx="10"/><text x="991" y="252" class="keyText">PLAY CUE 5</text>
+  </g>
+
+  <rect class="panel" x="30" y="324" width="540" height="355" rx="18"/>
+  <rect class="panel" x="590" y="324" width="540" height="355" rx="18"/>
+  <text x="56" y="361" class="label a">DECK A | KEY IDS</text>
+  <text x="616" y="361" class="label b">DECK B | KEY IDS</text>
+
+  <g>
+    <rect class="key" x="58" y="384" width="108" height="54" rx="9"/>
+    <text x="112" y="407" class="keyText">KEY 0</text><text x="112" y="427" class="tiny">PLAY / PAUSE</text>
+    <circle class="ledDim" cx="187" cy="411" r="8"/>
+    <text x="207" y="416" class="small">dim LED = playing</text>
+
+    <rect class="key" x="58" y="449" width="108" height="54" rx="9"/>
+    <text x="112" y="472" class="keyText">KEY 1</text><text x="112" y="492" class="tiny">NUDGE BACK</text>
+    <rect class="key" x="178" y="449" width="108" height="54" rx="9"/>
+    <text x="232" y="472" class="keyText">KEY 3</text><text x="232" y="492" class="tiny">NUDGE FORWARD</text>
+
+    <rect class="key" x="58" y="514" width="108" height="54" rx="9"/>
+    <text x="112" y="537" class="keyText">KEY 2</text><text x="112" y="557" class="tiny">LOW EQ</text>
+    <circle class="led" cx="187" cy="541" r="7"/>
+    <rect class="key" x="207" y="514" width="108" height="54" rx="9"/>
+    <text x="261" y="537" class="keyText">KEY 4</text><text x="261" y="557" class="tiny">MID EQ</text>
+    <circle class="led" cx="336" cy="541" r="7"/>
+    <rect class="key" x="356" y="514" width="108" height="54" rx="9"/>
+    <text x="410" y="537" class="keyText">KEY 6</text><text x="410" y="557" class="tiny">HIGH EQ</text>
+    <circle class="led" cx="485" cy="541" r="7"/>
+    <text x="58" y="590" class="small">EQ light on = active | light off = killed</text>
+
+    <rect class="key" x="58" y="607" width="150" height="48" rx="9"/>
+    <text x="133" y="637" class="keyText">KEY 8 | CUE</text>
+    <circle class="led" cx="226" cy="631" r="8"/>
+    <text x="247" y="636" class="small">bright = headphone cue on</text>
+  </g>
+
+  <g>
+    <rect class="key" x="618" y="384" width="108" height="54" rx="9"/>
+    <text x="672" y="407" class="keyText">KEY 26</text><text x="672" y="427" class="tiny">PLAY / PAUSE</text>
+    <circle class="ledDim" cx="745" cy="411" r="8"/>
+    <text x="765" y="416" class="small">dim LED = playing</text>
+
+    <rect class="key" x="618" y="449" width="108" height="54" rx="9"/>
+    <text x="672" y="472" class="keyText">KEY 22</text><text x="672" y="492" class="tiny">NUDGE BACK</text>
+    <rect class="key" x="738" y="449" width="108" height="54" rx="9"/>
+    <text x="792" y="472" class="keyText">KEY 25</text><text x="792" y="492" class="tiny">NUDGE FORWARD</text>
+
+    <rect class="key" x="618" y="514" width="108" height="54" rx="9"/>
+    <text x="672" y="537" class="keyText">KEY 21</text><text x="672" y="557" class="tiny">LOW EQ</text>
+    <circle class="led" cx="747" cy="541" r="7"/>
+    <rect class="key" x="767" y="514" width="108" height="54" rx="9"/>
+    <text x="821" y="537" class="keyText">KEY 23</text><text x="821" y="557" class="tiny">MID EQ</text>
+    <circle class="led" cx="896" cy="541" r="7"/>
+    <rect class="key" x="916" y="514" width="108" height="54" rx="9"/>
+    <text x="970" y="537" class="keyText">KEY 24</text><text x="970" y="557" class="tiny">HIGH EQ</text>
+    <circle class="led" cx="1045" cy="541" r="7"/>
+    <text x="618" y="590" class="small">EQ light on = active | light off = killed</text>
+
+    <rect class="key" x="618" y="607" width="150" height="48" rx="9"/>
+    <text x="693" y="637" class="keyText">KEY 17 | CUE</text>
+    <circle class="led" cx="786" cy="631" r="8"/>
+    <text x="807" y="636" class="small">bright = headphone cue on</text>
+  </g>
+
+  <rect class="panel" x="30" y="700" width="1100" height="184" rx="18"/>
+  <text x="54" y="738" class="label">KNOBS &amp; NAVIGATION</text>
+  <line class="line" x1="54" y1="754" x2="1104" y2="754"/>
+  <g>
+    <circle class="card" cx="120" cy="806" r="31"/><text x="120" y="812" class="keyText">K1</text>
+    <text x="165" y="803" class="small">Deck A tempo</text>
+    <circle class="card" cx="360" cy="806" r="31"/><text x="360" y="812" class="keyText">K2</text>
+    <text x="405" y="803" class="small">Deck B tempo</text>
+    <circle class="card" cx="600" cy="806" r="31"/><text x="600" y="812" class="keyText">K3</text>
+    <text x="645" y="803" class="small">Deck A fader</text>
+    <circle class="card" cx="840" cy="806" r="31"/><text x="840" y="812" class="keyText">K4</text>
+    <text x="885" y="803" class="small">Deck B fader</text>
+    <text x="54" y="856" class="small">SELECT: browse last playlist | OCT- / OCT+: open lists 1 / 2; press again to load | GLOBAL: performance layer</text>
+  </g>
+</svg>

@@ -1,0 +1,234 @@
+# The controller accepts the companion's transport, waveform, cue, and playlist state.
+wait 50
+expect_out USB B0 1A 00
+jack in
+wait 5
+expect_out USB B0 1A 7F
+jack out
+wait 5
+expect_out USB B0 1A 00
+sysex F0 7D 46 4C 71 01 40 01 00 01 40 05 F7
+expect b_position 64
+expect b_playing 1
+expect b_position14 8193
+expect b_eq_killed 5
+wait 100
+sysex F0 7D 46 4C 71 01 40 01 00 65 40 05 F7
+wait 50
+expect b_position14 8343
+sysex F0 7D 46 4C 76 00 60 F7
+expect a_level 96
+sysex F0 7D 46 4C 76 01 7F F7
+expect b_level 127
+sysex F0 7D 46 4C 72 01 00 00 7F 7F 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 2A 7F 3F F7
+expect b_wave_0 42
+expect b_wave_start 0
+expect b_wave_width 16383
+expect b_wave_view_width 8191
+sysex F0 7D 46 4C 73 01 10 20 30 40 50 F7
+expect b_cue_0 16
+expect b_cue_4 80
+sysex F0 7D 46 4C 75 00 7F 07 F7
+expect a_bpm_tenths 1023
+
+# The selection encoder opens the chosen playlist and scrolls its selection.
+turn SELECT 1
+expect playlist_open 1
+expect_out USB B0 18 7F
+sysex F0 7D 46 4C 74 01 01 00 03 00 00 00 02 05 41 6C 70 68 61 04 42 65 74 61 F7
+expect playlist_selected 1
+expect playlist_total 3
+expect playlist_entries 2
+expect playlist_first_char 65
+sysex F0 7D 46 4C 74 03 00 00 00 00 00 00 00 F7
+expect playlist_open 1
+expect playlist_deck 1
+sysex F0 7D 46 4C 74 02 00 00 00 00 00 00 00 F7
+expect playlist_open 0
+expect playlist_deck 1
+
+# Physical cue presses are sent once on press and once on release.
+press FX
+wait 30
+expect_out USB 90 24 7F
+release FX
+wait 30
+expect_out USB 80 24 00
+
+# OCT buttons select a playlist while closed, and load to either deck while open.
+tap OCT-
+expect_out USB 90 2C 7F
+expect_out USB 80 2C 00
+tap OCT+
+expect_out USB 90 2D 7F
+expect_out USB 80 2D 00
+
+# The first and last keyboard keys toggle deck play/pause.
+key 0 down
+expect_out USB 90 2E 7F
+key 0 up
+key 26 down
+expect_out USB 90 2F 7F
+key 26 up
+
+# Red-marked black keys jog each loaded deck and toggle headphone cue.
+key 1 down
+expect_out USB 90 34 7F
+key 1 up
+expect_out USB 80 34 00
+key 3 down
+expect_out USB 90 35 7F
+key 3 up
+expect_out USB 80 35 00
+key 8 down
+expect_out USB 90 36 7F
+key 8 up
+expect_out USB 80 36 00
+key 17 down
+expect_out USB 90 37 7F
+key 17 up
+expect_out USB 80 37 00
+key 22 down
+expect_out USB 90 38 7F
+key 22 up
+expect_out USB 80 38 00
+key 25 down
+expect_out USB 90 39 7F
+key 25 up
+expect_out USB 80 39 00
+
+# Marked white keys play/pause each deck and toggle per-deck EQ kills.
+key 0 down
+expect_out USB 90 2E 7F
+key 0 up
+expect_out USB 80 2E 00
+key 2 down
+expect_out USB 90 3B 7F
+key 2 up
+expect_out USB 80 3B 00
+key 4 down
+expect_out USB 90 3C 7F
+key 4 up
+expect_out USB 80 3C 00
+key 6 down
+expect_out USB 90 3D 7F
+key 6 up
+expect_out USB 80 3D 00
+key 21 down
+expect_out USB 90 3E 7F
+key 21 up
+expect_out USB 80 3E 00
+key 23 down
+expect_out USB 90 3F 7F
+key 23 up
+expect_out USB 80 3F 00
+key 24 down
+expect_out USB 90 40 7F
+key 24 up
+expect_out USB 80 40 00
+key 26 down
+expect_out USB 90 2F 7F
+key 26 up
+expect_out USB 80 2F 00
+
+# Knobs map to the two tempo controls and two independent deck faders.
+turn K1 1
+expect_out USB B0 68 01
+expect_out USB B0 14 41
+turn K2 1
+expect_out USB B0 69 01
+expect_out USB B0 15 41
+turn K3 -1
+expect_out USB B0 16 7C
+turn K4 -1
+expect_out USB B0 17 7C
+
+# REC is a held state and the extra end pads are cues 5 for their respective decks.
+press REC
+expect rec_down 1
+expect_out USB B0 19 7F
+press EDIT
+expect_out USB 90 30 7F
+release EDIT
+expect_out USB 80 30 00
+release REC
+expect rec_down 0
+expect_out USB B0 19 00
+press PLAY
+expect_out USB 90 31 7F
+release PLAY
+expect_out USB 80 31 00
+
+# GLOBAL-held pads send FX notes; returning to mixer mode resets filter and gate.
+press GLO
+expect perf_mode 1
+wait 400
+press FX
+expect_out USB 90 50 7F
+release FX
+expect_out USB 80 50 00
+turn K2 1
+expect_out USB B0 47 41
+release GLO
+expect perf_mode 0
+expect_out USB B0 07 7F
+expect_out USB B0 4A 40
+
+# Two short GLOBAL taps latch performance mode; one short tap exits it.
+tap GLO
+tap GLO
+expect perf_mode 1
+expect perf_latched 1
+tap GLO
+expect perf_mode 0
+expect perf_latched 0
+
+# Bluetooth setup uses GLOBAL+REC; toggling does not send cue or transport notes.
+press GLO
+press REC
+expect bluetooth_menu 1
+expect rec_down 0
+expect_out USB B0 19 00
+release REC
+release GLO
+tap REC
+expect bluetooth_state 0
+tap REC
+wait 1100
+expect bluetooth_state 2
+ble connect
+tap GLO
+expect bluetooth_menu 0
+expect perf_mode 0
+tap GLO
+expect perf_latched 0
+wait 350
+tap FX
+expect_out USB 90 24 7F
+expect_out USB 80 24 00
+expect_out BLE 90 24 7F
+expect_out BLE 80 24 00
+
+# USB handoff starts an off radio and reports this controller's identity and nonce.
+press GLO
+press REC
+release REC
+release GLO
+tap REC
+expect bluetooth_state 0
+tap GLO
+sysex F0 7D 46 4C 77 01 34 24 F7
+expect bluetooth_state 1
+expect_sysex F0 7D 46 4C 77 01 01 1C 77 00 34 24 F7
+wait 1100
+expect bluetooth_state 2
+ble connect
+sysex F0 7D 46 4C 78 35 24 F7
+expect_no_out BLE B0 1B 35
+sysex F0 7D 46 4C 78 34 24 F7
+expect_out BLE B0 1B 34
+expect_out BLE B0 1C 24
+out
+wait 25010
+sysex F0 7D 46 4C 78 34 24 F7
+expect_no_out BLE B0 1B 34
