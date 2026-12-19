@@ -2,6 +2,14 @@
 
 ![Illustrated FM-1 DJ button guide](controls.svg)
 
+![Concept illustration of the FM-1 DJ setup](../fm1-dj-media/concept.png)
+
+![FM1 DJ concept artwork card](../fm1-dj-media/hub-card.jpg)
+
+The two images above are concept illustrations, not screenshots or exact
+representations of the app or hardware controls. Use the control map and tables
+below for the actual mapping.
+
 ## Deck controls
 
 The button IDs in the illustration are firmware key IDs, not MIDI note numbers.
@@ -19,7 +27,7 @@ The button IDs in the illustration are firmware key IDs, not MIDI note numbers.
 
 EQ LEDs are bright when that band is active and off when killed. A playing deck's transport LED is dim; it is off while paused. Headphone-cue LEDs are bright while cue is enabled.
 
-While a deck is playing, each press bends speed by ±0.5% for up to 30 ms, returning immediately to the set tempo on release or pulse expiry. Holding does not repeat the bend. While paused, the same keys move the playhead in 30 ms steps without starting playback; release leaves it paused.
+While a deck is playing, hold a nudge key to bend speed by ±4%; release it to return smoothly to the set tempo. Key lock is bypassed during the bend and restored afterward. While paused, the same keys move the playhead in 30 ms steps without starting playback; release leaves it paused.
 
 ## Cue pads
 

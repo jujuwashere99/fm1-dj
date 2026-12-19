@@ -4,14 +4,63 @@
 
 *Concept illustration, not screenshots or a depiction of the actual controls.*
 
-FM1 DJ is an experimental DJ controller firmware and companion software project by
-Nathaniel Caballero. It combines an M-VAVE FM-1 controller, an Android DJ app,
-and a Windows track-preparation companion.
+FM1 DJ is an experimental Android DJ app and firmware project by Nathaniel
+Caballero. It turns an M-VAVE FM-1 into a hands-on controller for mixing tracks
+from an Android phone, with an optional Windows track-preparation companion. The
+phone provides the music library, deck controls and audio processing; the FM-1
+provides physical controls and displays the decks' waveforms and playheads.
 
-**Work in progress:** pairing, transfer, browser and analysis are being redesigned.
-The current source is not a finished release. Do not rely on it for a live set.
-An earlier transfer prototype was exercised on one phone; other Android devices
-and FM-1 firmware installation and recovery still require verification.
+## What you can do
+
+- **Mix two tracks:** browse two playlists, load decks A and B, play, pause,
+  adjust tempo and faders, and view scrolling and overview waveforms.
+- **Cue and shape a mix:** save and jump to hot cues, use low/mid/high EQ and
+  kills, set gain, and monitor a deck separately where the phone supports it.
+- **Beatmatch by hand:** hold the FM-1 or screen nudge controls to bend playback
+  speed; release to return to the selected tempo. BPM analysis, beat grids and
+  tempo sync are also available, but analysis should be checked by ear.
+- **Use the FM-1:** control transport, hot cues, tempo, faders and EQ kills from
+  the hardware. USB and Bluetooth MIDI carry controls and display data; Bluetooth
+  MIDI does not carry audio.
+- **Prepare music on Windows:** the companion can analyse tracks and folders,
+  package waveform and beat-grid data, suggest some cue points and send prepared
+  tracks to the phone using the existing experimental transfer workflow.
+
+The app is intended for portable practice, experimenting with mixes and preparing
+music using a phone and FM-1 rather than a full-size DJ setup. It can select many
+audio file types, including MP3, WAV, M4A, AAC, OGG, Opus, FLAC, WMA and AIFF,
+but **not every file will play**: decoding depends on the Android device, codec,
+file and storage provider. Protected or unsupported files may fail.
+
+**Experimental, not a finished release:** do not rely on this for a live set.
+On the tested phone, separate FM-1 master and phone-headphone cue worked after
+using **Settings → Retry Audio Outputs**; Android may still drop streams. Other
+phones, adapters and audio routes may behave differently. FM-1 firmware
+installation and recovery need further real-device verification. Windows
+pairing, transfer and browser improvements are unfinished.
+
+## Install the tested Android build
+
+[Download the tested Android APK](downloads/fm1-dj-android-debug.apk?raw=1)
+
+This is the experimental **debug** build tested on one Android phone, not a
+production release. On another Android device, download the APK, open it and
+allow installation from the downloading app if Android prompts you. Hardware
+and codec compatibility are not guaranteed. If Android rejects an update
+because its signing key differs, back up your music and app data before making
+any changes: uninstalling removes app-private tracks and cues.
+
+This APK does not install firmware on the FM-1. Read the firmware guide before
+making any device changes and keep a recovery plan.
+
+## Illustrated guide
+
+![FM-1 DJ control map](dj-controller/controls.svg)
+
+The [illustrated control manual](dj-controller/CONTROLS.md) explains the
+hardware controls and routing. The artwork below is a concept, not a screenshot.
+
+![FM1 DJ concept artwork card](fm1-dj-media/hub-card.jpg)
 
 ## Source and setup
 
@@ -26,9 +75,8 @@ git clone --recurse-submodules https://github.com/jujuwashere99/fm1-dj.git
 ```
 
 Each component's guide describes its toolchain and build requirements. The Windows
-app currently needs Java 17 and a separately installed FFmpeg. The Android app
-uses Gradle, Android SDK 35 and the NDK. These are source builds, not a finished
-installer or release package.
+app currently needs Java 17 and a separately installed FFmpeg. Building the
+Android app from source uses Gradle, Android SDK 35 and the NDK.
 
 ## Licences and attribution
 
