@@ -26,7 +26,7 @@ final class DesktopSender {
     private DesktopSender() { }
 
     static String send(String code, String folder, Path bundle) throws IOException, GeneralSecurityException {
-        PreparedBundle.safeName(folder);
+        PreparedBundle.safeFolderPath(folder);
         String[] parts = code.trim().split("\\|", -1);
         if (parts.length != 4 || !parts[0].matches("[0-9.]+")
                 || !parts[2].matches("[0-9a-f]{64}") || !parts[3].matches("[0-9a-f]{32}"))

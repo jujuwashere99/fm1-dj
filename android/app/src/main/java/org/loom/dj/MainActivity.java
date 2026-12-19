@@ -1296,11 +1296,33 @@ public final class MainActivity extends Activity {
         for (String value : savedFolderLibrary())
             folders.add(Uri.parse(value));
         File root = new File(getFilesDir(), "track-library");
-        File[] managedFolders = root.listFiles(File::isDirectory);
-        if (managedFolders != null)
-            for (File folder : managedFolders)
-                if (!folder.getName().startsWith("."))
-                    folders.add(Uri.fromFile(folder));
+        if (root.isDirectory()) {
+            try {
+                File canonicalRoot = root.getCanonicalFile();
+                ArrayDeque<File> pending = new ArrayDeque<>();
+                Set<String> visited = new HashSet<>();
+                pending.add(canonicalRoot);
+                visited.add(canonicalRoot.getPath());
+                while (!pending.isEmpty()) {
+                    File[] children = pending.remove().listFiles(File::isDirectory);
+                    if (children == null)
+                        throw new IOException("Could not read an app library folder.");
+                    for (File child : children) {
+                        if (child.getName().startsWith("."))
+                            continue;
+                        File canonical = child.getCanonicalFile();
+                        if (!canonical.getPath().startsWith(canonicalRoot.getPath() + File.separator)
+                                || !visited.add(canonical.getPath()))
+                            continue;
+                        folders.add(Uri.fromFile(canonical));
+                        pending.add(canonical);
+                    }
+                }
+            } catch (IOException exception) {
+                Log.w("LoomTransfer", "Could not read app library folders", exception);
+                setPaneStatus(pane, "Some app folders could not be listed: " + exception.getMessage());
+            }
+        }
         folders.sort(Comparator.comparing(uri -> queryTreeName(uri).toLowerCase(Locale.ROOT)));
         String[] names = new String[folders.size() + 1];
         names[0] = "Choose a new folder…";
@@ -1461,7 +1483,7 @@ public final class MainActivity extends Activity {
     private List<LibraryTrack> readManagedFolder(Uri folderUri) throws IOException {
         File root = new File(getFilesDir(), "track-library").getCanonicalFile();
         File folder = new File(folderUri.getPath()).getCanonicalFile();
-        if (!root.equals(folder.getParentFile()) || !folder.isDirectory())
+        if (!folder.getPath().startsWith(root.getPath() + File.separator) || !folder.isDirectory())
             throw new IOException("The app folder is unavailable.");
         File[] files = folder.listFiles();
         if (files == null)
@@ -1542,8 +1564,16 @@ public final class MainActivity extends Activity {
     }
 
     private String queryTreeName(Uri treeUri) {
-        if ("file".equals(treeUri.getScheme()))
-            return new File(treeUri.getPath()).getName();
+        if ("file".equals(treeUri.getScheme())) {
+            try {
+                String root = new File(getFilesDir(), "track-library").getCanonicalPath() + File.separator;
+                String path = new File(treeUri.getPath()).getCanonicalPath();
+                return path.startsWith(root) ? path.substring(root.length()) : new File(path).getName();
+            } catch (IOException exception) {
+                Log.w("LoomTransfer", "Could not resolve app folder name", exception);
+                return "unavailable app folder";
+            }
+        }
         try {
             Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri,
                     DocumentsContract.getTreeDocumentId(treeUri));

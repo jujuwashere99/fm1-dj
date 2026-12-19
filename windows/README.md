@@ -34,7 +34,7 @@ The phone must have the matching, updated Android app installed and be on the
 same Wi-Fi network. In the phone app, open **Settings → Receive Prepared Tracks**.
 Keep that screen open, enter its private pairing code and a phone library folder
 name in the Windows app, and choose **Send prepared tracks**. Select the `.kldj`
-files to send. The connection is encrypted and the pairing code pins the phone's
+files to send. Nested app folders can be entered as `House/Disco`. The connection is encrypted and the pairing code pins the phone's
 certificate; do not share the code. A new code is generated when receiving is
 restarted. Closing the receiving screen or leaving the app stops receiving.
 

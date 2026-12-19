@@ -158,7 +158,7 @@ final class PhoneTransferServer implements AutoCloseable {
                 output.flush();
                 return;
             }
-            String folder = PreparedBundle.safeName(input.readUTF());
+            String folder = PreparedBundle.safeFolderPath(input.readUTF());
             long length = input.readLong();
             if (length <= 0 || length > MAX_BUNDLE_BYTES)
                 throw new IOException("Transfer size is invalid.");

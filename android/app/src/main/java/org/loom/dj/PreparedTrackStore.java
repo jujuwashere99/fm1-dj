@@ -13,14 +13,15 @@ final class PreparedTrackStore {
     private PreparedTrackStore() { }
 
     static synchronized String install(Context context, File bundle, String folderName) throws IOException {
-        PreparedBundle.safeName(folderName);
+        PreparedBundle.safeFolderPath(folderName);
         File root = new File(context.getFilesDir(), "track-library");
         if (!root.isDirectory() && !root.mkdirs())
             throw new IOException("Could not create the app's track library.");
-        File directory = new File(root, folderName).getCanonicalFile();
-        if (!root.getCanonicalFile().equals(directory.getParentFile()))
+        File canonicalRoot = root.getCanonicalFile();
+        File directory = new File(canonicalRoot, folderName).getCanonicalFile();
+        if (!directory.getPath().startsWith(canonicalRoot.getPath() + File.separator))
             throw new IOException("Invalid destination folder.");
-        if (!directory.isDirectory() && !directory.mkdir())
+        if (!directory.isDirectory() && !directory.mkdirs())
             throw new IOException("Could not create the destination folder.");
         PreparedBundle prepared = PreparedBundle.stage(bundle, directory);
         File destination = new File(directory, prepared.name);

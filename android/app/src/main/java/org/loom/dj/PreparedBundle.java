@@ -149,6 +149,17 @@ final class PreparedBundle {
         return name;
     }
 
+    static String safeFolderPath(String path) throws IOException {
+        if (path == null || path.length() > 1024 || path.isEmpty())
+            throw new IOException("Invalid destination folder path.");
+        String[] parts = path.split("/", -1);
+        if (parts.length > 16)
+            throw new IOException("Destination folder is nested too deeply.");
+        for (String part : parts)
+            safeName(part);
+        return path;
+    }
+
     private static byte[] readEntry(ZipFile zip, String name, int maxBytes) throws IOException {
         ZipEntry entry = zip.getEntry(name);
         if (entry == null || entry.getSize() < 0 || entry.getSize() > maxBytes)
