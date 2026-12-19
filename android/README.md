@@ -73,6 +73,8 @@ Both decks are decoded to PCM on load and mixed in-app (`EnginePlayer` / `Engine
 
 If Android loses either output stream, both decks pause and cue is turned off. Check the connections and selected routes, then use **SETTINGS → RETRY AUDIO OUTPUTS** and press play again. The app will not start a replacement mixer while the previous mixer is still running, and it writes silence until Android confirms the selected output. Some phones or adapters may still be unable to maintain two simultaneous outputs.
 
+The output test sends silence until Android confirms the selected device and stops if the route changes. A successful individual test does not establish that both outputs work simultaneously. If wired headphones do not appear in the cue selector, first confirm they work with another phone app; the selector depends on Android reporting the connected audio device.
+
 ## Bluetooth MIDI and phone DJ splitter
 
 Open **SETTINGS** at the top of the deck screen for MIDI connection and audio routing controls; use **BACK TO DECKS** to return without interrupting playback.

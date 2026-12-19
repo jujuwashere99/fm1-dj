@@ -39,6 +39,21 @@ phones, adapters and audio routes may behave differently. FM-1 firmware
 installation and recovery need further real-device verification. Windows
 pairing, transfer and browser improvements are unfinished.
 
+**Audio routing notice:** Moto G54 playback and phone-headphone detection are
+currently unresolved. The older APK and delivery ZIP can play output-test tones
+through an unintended device; keep levels low and do not rely on that test for
+cue isolation. The separate candidate below fixes that test's route check, but
+has not been verified on the Moto and does not claim to fix playback.
+
+## Audio-test candidate
+
+[Download the Android audio-test candidate](downloads/fm1-dj-audio-test-candidate.apk?raw=1)
+
+This debug APK waits for Android to confirm the selected route before playing a
+test tone. It is not a tested release, and simultaneous audio on the Moto G54
+remains unverified. Installing an APK can interrupt the running app; do not
+uninstall the existing app, as that removes app-private tracks and cues.
+
 ## Download the delivery package
 
 [Download FM1 DJ for Android, FM-1 and Windows](downloads/FM1-DJ-experimental-delivery.zip?raw=1)
