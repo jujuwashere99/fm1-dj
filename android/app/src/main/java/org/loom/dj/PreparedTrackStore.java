@@ -8,6 +8,7 @@ import android.net.Uri;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Locale;
 
 final class PreparedTrackStore {
     private PreparedTrackStore() { }
@@ -41,12 +42,17 @@ final class PreparedTrackStore {
                     context.getSharedPreferences("loom_dj", Context.MODE_PRIVATE);
             android.content.SharedPreferences.Editor editor = prefs.edit()
                     .putFloat("bpm-v2:" + identity, (float) prepared.fixed.bpm);
-            if (prepared.cues != null)
+            if (prepared.cues != null) {
+                long[] embedded = prepared.name.toLowerCase(Locale.ROOT).endsWith(".mp3")
+                        ? SeratoCueTags.read(context.getContentResolver(),
+                                Uri.fromFile(destination), prepared.name) : null;
                 for (int i = 0; i < prepared.cues.length; i++) {
                     String key = "cue:" + identity + ":" + i;
                     if (!prefs.contains(key))
-                        editor.putLong(key, prepared.cues[i]);
+                        editor.putLong(key, embedded != null && embedded[i] >= 0
+                                ? embedded[i] : prepared.cues[i]);
                 }
+            }
             if (!editor.commit())
                 throw new IOException("Could not save the track BPM and cues.");
             installed = true;
